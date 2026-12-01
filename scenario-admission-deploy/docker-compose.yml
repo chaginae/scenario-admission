@@ -1,0 +1,99 @@
+services:
+  app-a:
+    image: scenario-admission
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      APP_ENV: prod
+      APP_CONFIG_DIR: /app/configs
+      APP_OTEL_ENDPOINT: http://otel-collector:4318
+    networks: [admission]
+    profiles: [active-active, active-passive, monitoring]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/stats')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
+
+  app-b:
+    image: scenario-admission
+    environment:
+      APP_ENV: prod
+      APP_CONFIG_DIR: /app/configs
+      APP_OTEL_ENDPOINT: http://otel-collector:4318
+    networks: [admission]
+    profiles: [active-active, active-passive, monitoring]
+    depends_on:
+      app-a:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/stats')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
+
+  nginx-active:
+    image: nginx:1.27-alpine
+    volumes:
+      - ./nginx/active-active.conf:/etc/nginx/nginx.conf:ro
+    ports:
+      - "8080:80"
+    networks: [admission]
+    profiles: [active-active]
+    depends_on:
+      app-a:
+        condition: service_healthy
+      app-b:
+        condition: service_healthy
+
+  nginx-passive:
+    image: nginx:1.27-alpine
+    volumes:
+      - ./nginx/active-passive.conf:/etc/nginx/nginx.conf:ro
+    ports:
+      - "8081:80"
+    networks: [admission]
+    profiles: [active-passive]
+    depends_on:
+      app-a:
+        condition: service_healthy
+      app-b:
+        condition: service_healthy
+
+  otel-collector:
+    image: otel/opentelemetry-collector:0.114.0
+    command: ["--config=/etc/otel/config.yaml"]
+    volumes:
+      - ./monitoring/otel-collector.yaml:/etc/otel/config.yaml:ro
+    networks: [admission]
+    profiles: [monitoring]
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
+    networks: [admission]
+    profiles: [monitoring]
+
+  grafana:
+    image: grafana/grafana:11.3.1
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "3000:3000"
+    networks: [admission]
+    profiles: [monitoring]
+    depends_on:
+      - prometheus
+
+networks:
+  admission:

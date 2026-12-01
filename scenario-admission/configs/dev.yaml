@@ -1,0 +1,7 @@
+service_name: scenario-admission
+host: 127.0.0.1
+port: 8080
+log_level: debug
+sqlite_path: data/dev.db
+otel_endpoint: ""
+marking_limit: 20000

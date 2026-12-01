@@ -1,0 +1,39 @@
+[project]
+name = "scenario-admission"
+version = "0.1.0"
+description = "Проверка сценария эксперимента до запуска"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn>=0.32",
+    "jsonschema>=4.23",
+    "networkx>=3.2",
+    "pyyaml>=6",
+    "prometheus-client>=0.21",
+    "opentelemetry-api>=1.27",
+    "opentelemetry-sdk>=1.27",
+    "opentelemetry-instrumentation-fastapi>=0.48b0",
+    "opentelemetry-exporter-otlp-proto-http>=1.27",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+    "httpx>=0.27",
+    "pyinstaller>=6.11",
+]
+
+[project.scripts]
+scenario-admission = "scenario_admission.main:main"
+scenario-client = "scenario_admission.client:main"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]

@@ -1,0 +1,52 @@
+{
+  "name": "crossed-resources",
+  "operations": [
+    {"id": "prepare", "role": "operator", "writes": ["ready"]},
+    {
+      "id": "arm-analyzer",
+      "role": "operator",
+      "reads": ["ready"],
+      "writes": ["arm-a"],
+      "resources": ["generator", "analyzer"]
+    },
+    {
+      "id": "arm-generator",
+      "role": "operator",
+      "reads": ["ready"],
+      "writes": ["arm-b"],
+      "resources": ["analyzer", "generator"]
+    },
+    {
+      "id": "measure",
+      "role": "operator",
+      "reads": ["arm-a", "arm-b"],
+      "writes": ["verdict"]
+    }
+  ],
+  "ports": [
+    {"id": "ready", "version": "1", "dtype": "flag"},
+    {"id": "arm-a", "version": "1", "dtype": "flag"},
+    {"id": "arm-b", "version": "1", "dtype": "flag"},
+    {"id": "verdict", "version": "1", "dtype": "result"}
+  ],
+  "roles": [
+    {
+      "id": "operator",
+      "operations": ["prepare", "arm-analyzer", "arm-generator", "measure"],
+      "ports": ["ready", "arm-a", "arm-b", "verdict"]
+    }
+  ],
+  "resources": [
+    {"id": "generator", "capacity": 1},
+    {"id": "analyzer", "capacity": 1}
+  ],
+  "dependencies": [
+    {"before": "prepare", "after": "arm-analyzer"},
+    {"before": "prepare", "after": "arm-generator"},
+    {"before": "arm-analyzer", "after": "measure"},
+    {"before": "arm-generator", "after": "measure"}
+  ],
+  "expected": [
+    {"operation": "measure", "port": "verdict", "constraint": "оба плеча собраны"}
+  ]
+}

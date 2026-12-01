@@ -1,0 +1,60 @@
+{
+  "name": "linear-ok",
+  "operations": [
+    {
+      "id": "load",
+      "role": "engineer",
+      "writes": ["limits"],
+      "resources": ["analyzer"]
+    },
+    {
+      "id": "measure",
+      "role": "operator",
+      "reads": ["limits"],
+      "writes": ["spectrum"],
+      "resources": ["analyzer"]
+    },
+    {
+      "id": "report",
+      "role": "engineer",
+      "reads": ["spectrum"],
+      "writes": ["verdict"]
+    }
+  ],
+  "ports": [
+    {"id": "limits", "version": "en55032-b", "dtype": "limit-line"},
+    {"id": "spectrum", "version": "1", "dtype": "spectrum"},
+    {"id": "verdict", "version": "1", "dtype": "result"}
+  ],
+  "roles": [
+    {
+      "id": "engineer",
+      "operations": ["load", "report"],
+      "ports": ["limits", "spectrum", "verdict"]
+    },
+    {
+      "id": "operator",
+      "operations": ["measure"],
+      "ports": ["limits", "spectrum"]
+    }
+  ],
+  "resources": [
+    {"id": "analyzer", "capacity": 1}
+  ],
+  "dependencies": [
+    {"before": "load", "after": "measure"},
+    {"before": "measure", "after": "report"}
+  ],
+  "flows": [
+    {
+      "port": "limits",
+      "writer": "load",
+      "reader": "measure",
+      "accepted_versions": ["en55032-b"],
+      "dtype": "limit-line"
+    }
+  ],
+  "expected": [
+    {"operation": "report", "port": "verdict", "constraint": "список частот хуже предела либо годное"}
+  ]
+}

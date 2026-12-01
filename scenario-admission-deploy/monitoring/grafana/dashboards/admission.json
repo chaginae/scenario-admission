@@ -1,0 +1,35 @@
+{
+  "uid": "scenario-admission",
+  "title": "Допуск сценария",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "time": {"from": "now-15m", "to": "now"},
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "Запросы по кодам ответа",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
+      "targets": [
+        {"refId": "A", "expr": "sum by (status) (rate(admission_requests_total[1m]))"}
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Нарушения по классам",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
+      "targets": [
+        {"refId": "A", "expr": "sum by (class_id) (rate(admission_violations_total[1m]))"}
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "Реплики",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 4, "w": 6, "x": 0, "y": 8},
+      "targets": [{"refId": "A", "expr": "count(admission_up)"}]
+    }
+  ]
+}
